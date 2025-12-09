@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>羊了个羊 U-Code 生成器</title>
+    <style>
+        /* --- 羊了个羊风格全局样式 --- */
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #F5FFCD 0%, #D4F1A3 100%);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 装饰元素 */
+        .decor {
+            position: absolute;
+            z-index: -1;
+        }
+        
+        .decor-1 {
+            width: 120px;
+            height: 120px;
+            top: 10%;
+            left: 5%;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+        }
+        
+        .decor-2 {
+            width: 80px;
+            height: 80px;
+            bottom: 15%;
+            right: 8%;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+        }
+        
+        /* 草地区域 */
+        .grass {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 40px;
+            background-color: #A8D08D;
+            z-index: -1;
+        }
+
+        /* --- 主容器 --- */
+        .container {
+            width: 90%;
+            max-width: 450px;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 
+                0 10px 30px rgba(168, 208, 141, 0.2),
+                0 4px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        /* 标题区域 */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        h1 {
+            color: #5D8C5A;
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-weight: 800;
+            font-size: 28px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .title-decoration {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: rgba(93, 140, 90, 0.1);
+            z-index: -1;
+        }
+        
+        .title-decoration-left {
+            left: -20px;
+            top: -10px;
+        }
+        
+        .title-decoration-right {
+            right: -20px;
+            top: -10px;
+        }
+
+        .subtitle {
+            color: #7A9978;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        /* --- 表单元素 --- */
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 15px;
+            color: #5D8C5A;
+            font-weight: 600;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 15px;
+            background-color: #FAFFEE;
+            border: 2px solid #D4F1A3;
+            border-radius: 12px;
+            color: #333;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #8BC34A;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(139, 195, 74, 0.2);
+        }
+
+        .input-field.error {
+            border-color: #FF6B6B;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% {transform: translateX(0);}
+            10%, 30%, 50%, 70%, 90% {transform: translateX(-5px);}
+            20%, 40%, 60%, 80% {transform: translateX(5px);}
+        }
+
+        .d-code-inputs {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .d-code-input {
+            flex: 1;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 800;
+            text-transform: uppercase;
+            background-color: #F5FFE6;
+            border-color: #C8E6C9;
+            color: #5D8C5A;
+        }
+
+        /* --- 按钮样式 --- */
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #8BC34A 0%, #689F38 100%);
+            border: none;
+            border-radius: 16px;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(139, 195, 74, 0.3);
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(139, 195, 74, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 10px rgba(139, 195, 74, 0.3);
+        }
+
+        button:disabled {
+            background: linear-gradient(135deg, #cccccc 0%, #aaaaaa 100%);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        button::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: 0.5s;
+        }
+
+        button:hover::after {
+            left: 100%;
+        }
+
+        /* --- 结果与状态显示 --- */
+        .result-section {
+            margin-top: 25px;
+            text-align: center;
+            padding: 20px;
+            background-color: #F1F8E9;
+            border-radius: 16px;
+            border: 2px solid #C8E6C9;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-code {
+            font-size: 32px;
+            font-weight: 900;
+            color: #689F38;
+            background-color: #FAFFEE;
+            padding: 15px 25px;
+            border-radius: 12px;
+            letter-spacing: 3px;
+            display: inline-block;
+            margin: 15px 0;
+            box-shadow: 0 5px 15px rgba(104, 159, 56, 0.2);
+            font-family: 'Courier New', monospace;
+            border: 2px solid #C8E6C9;
+        }
+
+        .status-message {
+            text-align: center;
+            color: #FF6B6B;
+            font-size: 14px;
+            height: 20px;
+            margin-top: -5px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        /* --- 状态控制 --- */
+        .hidden {
+            display: none;
+        }
+
+        /* 重置按钮样式 */
+        #resetButton {
+            background: linear-gradient(135deg, #81C784 0%, #4CAF50 100%);
+            box-shadow: 0 4px 15px rgba(129, 199, 132, 0.3);
+            margin-top: 20px;
+        }
+        
+        #resetButton:hover {
+            box-shadow: 0 7px 20px rgba(129, 199, 132, 0.4);
+        }
+
+        /* 装饰元素 */
+        .circle-decor {
+            position: absolute;
+            border-radius: 50%;
+            z-index: -1;
+        }
+        
+        .circle-1 {
+            top: 10%;
+            right: 10%;
+            width: 60px;
+            height: 60px;
+            background-color: rgba(139, 195, 74, 0.1);
+        }
+        
+        .circle-2 {
+            bottom: 20%;
+            left: 5%;
+            width: 40px;
+            height: 40px;
+            background-color: rgba(93, 140, 90, 0.1);
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .d-code-input {
+                font-size: 20px;
+                padding: 12px 5px;
+            }
+            
+            .result-code {
+                font-size: 24px;
+                padding: 12px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 装饰元素 -->
+    <div class="decor decor-1"></div>
+    <div class="decor decor-2"></div>
+    
+    <!-- 草地区域 -->
+    <div class="grass"></div>
+    
+    <!-- 圆形装饰 -->
+    <div class="circle-decor circle-1"></div>
+    <div class="circle-decor circle-2"></div>
+
+    <div class="container">
+        <div class="header">
+            <div class="title-decoration title-decoration-left"></div>
+            <h1>羊了个羊 U-Code 生成器</h1>
+            <div class="title-decoration title-decoration-right"></div>
+            <div class="subtitle">将设备码转换为解锁码，轻松闯关</div>
+        </div>
+        
+        <p class="status-message" id="statusMessage"></p>
+
+        <!-- ==================== 1. 授权模块 ==================== -->
+        <div id="authSection">
+            <div class="form-group">
+                <label for="authCode">请输入授权码</label>
+                <input type="password" id="authCode" class="input-field" placeholder="请输入您的授权码">
+            </div>
+            <button id="authButton">授权进入</button>
+        </div>
+
+        <!-- ==================== 2. D码/U码转换模块 ==================== -->
+        <div id="converterSection" class="hidden">
+            <div class="form-group">
+                <label>请输入4位设备码 (D-Code)</label>
+                <div class="d-code-inputs">
+                    <input type="text" id="dCode1" class="input-field d-code-input" maxlength="1">
+                    <input type="text" id="dCode2" class="input-field d-code-input" maxlength="1">
+                    <input type="text" id="dCode3" class="input-field d-code-input" maxlength="1">
+                    <input type="text" id="dCode4" class="input-field d-code-input" maxlength="1">
+                </div>
+            </div>
+            <button id="generateButton">生成 U-Code</button>
+
+            <div id="resultSection" class="result-section hidden">
+                <label>生成的解锁码 (U-Code)</label>
+                <div class="result-code" id="uCodeResult"></div>
+                <div style="font-size: 14px; color: #7A9978; margin-top: 10px;">使用此U-Code解锁下一关卡</div>
+            </div>
+            
+            <button id="resetButton" class="hidden">返回首页</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 预设常量和状态 ---
+            const CORRECT_AUTH_CODE = "iPbRc&xOc?0J+-kaB5";
+            let currentState = 'STATE_AWAITING_AUTH';
+
+            // --- DOM 元素获取 ---
+            const authSection = document.getElementById('authSection');
+            const converterSection = document.getElementById('converterSection');
+            const authCodeInput = document.getElementById('authCode');
+            const authButton = document.getElementById('authButton');
+            const statusMessage = document.getElementById('statusMessage');
+            
+            const dCodeInputs = [
+                document.getElementById('dCode1'),
+                document.getElementById('dCode2'),
+                document.getElementById('dCode3'),
+                document.getElementById('dCode4')
+            ];
+            const generateButton = document.getElementById('generateButton');
+            const resultSection = document.getElementById('resultSection');
+            const uCodeResult = document.getElementById('uCodeResult');
+            const resetButton = document.getElementById('resetButton');
+
+            // --- 核心函数 ---
+
+            function updateUI() {
+                statusMessage.textContent = '';
+                authCodeInput.classList.remove('error');
+
+                if (currentState === 'STATE_AWAITING_AUTH') {
+                    authSection.classList.remove('hidden');
+                    converterSection.classList.add('hidden');
+                } else if (currentState === 'STATE_READY_TO_CONVERT') {
+                    authSection.classList.add('hidden');
+                    converterSection.classList.remove('hidden');
+                    resultSection.classList.add('hidden');
+                    resetButton.classList.add('hidden');
+                    generateButton.disabled = false;
+                    dCodeInputs.forEach(input => input.disabled = false);
+                    // 自动聚焦到第一个D-Code输入框
+                    setTimeout(() => dCodeInputs[0].focus(), 100);
+                } else if (currentState === 'STATE_SHOWING_RESULT') {
+                    authSection.classList.add('hidden');
+                    converterSection.classList.remove('hidden');
+                    resultSection.classList.remove('hidden');
+                    resetButton.classList.remove('hidden');
+                    generateButton.disabled = true;
+                    dCodeInputs.forEach(input => input.disabled = true);
+                }
+            }
+
+            function handleAuth() {
+                // 修复授权码问题：检查输入是否与预设授权码匹配
+                const userInput = authCodeInput.value.trim();
+                if (userInput === CORRECT_AUTH_CODE) {
+                    currentState = 'STATE_READY_TO_CONVERT';
+                    updateUI();
+                    statusMessage.textContent = '授权成功！';
+                    statusMessage.style.color = '#689F38';
+                    setTimeout(() => statusMessage.textContent = '', 2000);
+                } else {
+                    statusMessage.textContent = '授权码错误！请重新输入';
+                    statusMessage.style.color = '#FF6B6B';
+                    authCodeInput.classList.add('error');
+                    authCodeInput.value = '';
+                    authCodeInput.focus();
+                }
+            }
+
+            function handleGenerateUCode() {
+                const dCode = dCodeInputs.map(input => input.value.toUpperCase()).join('');
+                if (dCode.length !== 4 || !/^[A-Z]{4}$/.test(dCode)) {
+                    statusMessage.textContent = '请输入4位有效的字母设备码！';
+                    statusMessage.style.color = '#FF6B6B';
+                    return;
+                }
+                
+                const uCode = calculateUCode(dCode);
+                uCodeResult.textContent = uCode;
+                currentState = 'STATE_SHOWING_RESULT';
+                updateUI();
+                statusMessage.textContent = 'U-Code 生成成功！';
+                statusMessage.style.color = '#689F38';
+                setTimeout(() => statusMessage.textContent = '', 2000);
+            }
+            
+            function calculateUCode(dCode) {
+                const charMap = {};
+                const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+                for (let i = 0; i < alphabet.length; i++) {
+                    charMap[alphabet[i]] = (i + 10).toString();
+                }
+
+                let initialUCode = "";
+                for (const char of dCode) {
+                    initialUCode += charMap[char];
+                }
+
+                let sumOfDigits = 0;
+                for (const digit of initialUCode) {
+                    sumOfDigits += parseInt(digit, 10);
+                }
+                
+                const checksum = Math.floor(sumOfDigits / 8);
+                return initialUCode + checksum.toString();
+            }
+
+            function resetPage() {
+                currentState = 'STATE_AWAITING_AUTH';
+                authCodeInput.value = '';
+                dCodeInputs.forEach(input => input.value = '');
+                statusMessage.textContent = '';
+                updateUI();
+                authCodeInput.focus();
+            }
+
+            // --- 事件监听器绑定 ---
+            authButton.addEventListener('click', handleAuth);
+            authCodeInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleAuth();
+            });
+
+            generateButton.addEventListener('click', handleGenerateUCode);
+            resetButton.addEventListener('click', resetPage);
+
+            // D-Code输入框逻辑
+            dCodeInputs.forEach((input, index) => {
+                input.addEventListener('input', () => {
+                    // 只允许字母输入
+                    input.value = input.value.replace(/[^a-zA-Z]/g, '').toUpperCase();
+                    
+                    if (input.value && index < dCodeInputs.length - 1) {
+                        dCodeInputs[index + 1].focus();
+                    }
+                    
+                    // 如果四个输入框都填满了，自动触发生成
+                    if (index === dCodeInputs.length - 1 && dCodeInputs.every(inp => inp.value)) {
+                        setTimeout(() => generateButton.focus(), 10);
+                    }
+                });
+                
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Backspace' && !input.value && index > 0) {
+                        dCodeInputs[index - 1].focus();
+                    }
+                    
+                    // 允许使用方向键在输入框间导航
+                    if (e.key === 'ArrowLeft' && index > 0) {
+                        dCodeInputs[index - 1].focus();
+                    }
+                    
+                    if (e.key === 'ArrowRight' && index < dCodeInputs.length - 1) {
+                        dCodeInputs[index + 1].focus();
+                    }
+                });
+                
+                // 防止粘贴非字母字符
+                input.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+                    const letters = pastedText.replace(/[^a-zA-Z]/g, '').toUpperCase();
+                    
+                    // 如果粘贴的文本长度超过1，则填充多个输入框
+                    if (letters.length > 0) {
+                        const startIndex = index;
+                        for (let i = 0; i < Math.min(letters.length, dCodeInputs.length - startIndex); i++) {
+                            dCodeInputs[startIndex + i].value = letters[i];
+                        }
+                        
+                        // 聚焦到最后一个填充的输入框
+                        const lastFilledIndex = Math.min(startIndex + letters.length - 1, dCodeInputs.length - 1);
+                        dCodeInputs[lastFilledIndex].focus();
+                    }
+                });
+            });
+
+            // --- 初始化 ---
+            updateUI();
+            authCodeInput.focus();
+            
+            // 添加一些随机装饰
+            for (let i = 3; i <= 5; i++) {
+                const circle = document.createElement('div');
+                circle.className = 'circle-decor';
+                circle.style.width = `${20 + Math.random() * 40}px`;
+                circle.style.height = circle.style.width;
+                circle.style.top = `${10 + Math.random() * 80}%`;
+                circle.style.left = `${Math.random() * 100}%`;
+                circle.style.backgroundColor = `rgba(${Math.random() > 0.5 ? '93, 140, 90' : '139, 195, 74'}, ${0.05 + Math.random() * 0.1})`;
+                document.body.appendChild(circle);
+            }
+            
+            // 添加一些动态装饰
+            const floatingDecor = document.createElement('div');
+            floatingDecor.style.position = 'absolute';
+            floatingDecor.style.width = '30px';
+            floatingDecor.style.height = '30px';
+            floatingDecor.style.borderRadius = '50%';
+            floatingDecor.style.backgroundColor = 'rgba(168, 208, 141, 0.3)';
+            floatingDecor.style.top = '20%';
+            floatingDecor.style.left = '15%';
+            floatingDecor.style.zIndex = '-1';
+            document.body.appendChild(floatingDecor);
+            
+            // 简单的浮动动画
+            let floatDirection = 1;
+            let floatY = 0;
+            setInterval(() => {
+                floatY += 0.5 * floatDirection;
+                if (floatY > 10 || floatY < -10) floatDirection *= -1;
+                floatingDecor.style.transform = `translateY(${floatY}px)`;
+            }, 100);
+        });
+    </script>
+</body>
+</html>
